@@ -3,10 +3,64 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
     <title>Pandarun</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
-    <main id="app"></main>
-    <script type="module" src="/src/main.ts"></script>
+    <header>
+      <h1>Pandarun</h1>
+      <select id="language" aria-label="Language" disabled></select>
+      <button id="run" type="button" disabled>Run</button>
+      <button id="theme" type="button"><span id="theme-name"></span><span class="word"> theme</span></button>
+    </header>
+    <main>
+      <section class="code" aria-label="Code">
+        <div id="editor"></div>
+        <p class="hint"><kbd>Ctrl</kbd> or <kbd>Cmd</kbd> + <kbd>Enter</kbd> runs. <kbd>Esc</kbd>, then <kbd>Tab</kbd> leaves the editor.</p>
+      </section>
+      <section class="input">
+        <div class="bar"><h2><label for="stdin">Input</label></h2></div>
+        <textarea id="stdin" aria-describedby="stdin-hint" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+        <p class="hint" id="stdin-hint">Fill this in before you run. A running program cannot ask for more.</p>
+      </section>
+      <section class="output" aria-label="Output">
+        <div class="bar">
+          <h2>Output</h2>
+          <p id="status" role="status"></p>
+          <span id="elapsed" aria-hidden="true"></span>
+        </div>
+        <div id="measured" hidden>
+          <dl id="measurements"></dl>
+          <button type="button" class="quiet" popovertarget="about">What is measured?</button>
+        </div>
+        <div id="result" tabindex="0" role="region" aria-label="Program output"></div>
+      </section>
+    </main>
+
+    <div id="about" popover>
+      <h2>Time and memory</h2>
+      <p><strong>CPU time</strong> is the time the processor worked for your program. <strong>Wall time</strong> also includes sleeping and waiting.</p>
+      <p><strong>Memory</strong> is the peak of the whole sandbox. It includes the language runtime, so even an empty Python or Node.js program uses some.</p>
+      <p>Memory also includes files loaded from disk, so the same program can show different values, most of all on the first run after the server starts.</p>
+      <p>Compilation is not included.</p>
+      <button type="button" popovertarget="about" popovertargetaction="hide">Close</button>
+    </div>
+
+    <dialog id="token-dialog" aria-labelledby="token-title">
+      <form method="dialog">
+        <h2 id="token-title">This server needs a token</h2>
+        <p id="token-hint">Ask the person who runs the server. The token is forgotten when you close this tab.</p>
+        <label for="token">Token</label>
+        <input id="token" type="password" autocomplete="off" aria-describedby="token-hint" required />
+        <div class="buttons">
+          <button type="submit" class="primary">Save and run</button>
+          <button type="button" id="token-cancel">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+    <noscript>Pandarun needs JavaScript.</noscript>
   </body>
 </html>
