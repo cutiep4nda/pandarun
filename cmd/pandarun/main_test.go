@@ -45,7 +45,7 @@ func TestServeShutdown(t *testing.T) {
 			}
 			logger := slog.New(slog.DiscardHandler)
 			q := queue.New(1, 1, time.Minute)
-			handler := api.NewHandler(cfg, []api.Language{{Language: config.Language{ID: "x"}}}, runner, q, logger)
+			handler := api.NewHandler(cfg, []api.Language{{Language: config.Language{ID: "x"}}}, runner, q, http.NotFoundHandler(), logger)
 			ln, err := net.Listen("tcp", "127.0.0.1:0")
 			if err != nil {
 				t.Fatal(err)

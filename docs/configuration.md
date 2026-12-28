@@ -29,6 +29,7 @@ The server reads environment variables at startup. An unset or empty variable us
 - Set `PANDARUN_TRUSTED_PROXIES` to the proxy's address, for example `127.0.0.1`. Otherwise all visitors share one rate limit. List only proxies you control, because a trusted address can claim to be any client.
 - The proxy's read timeout must exceed the queue wait plus the compile and run wall times. The defaults add up to 58 seconds, just under nginx's default of 60. Raise the proxy's timeout if you raise any of them.
 - A client is one IPv4 address or one IPv6 /64 network.
+- The web UI is not compressed by Pandarun. Turn on compression for JavaScript and CSS in the proxy; it cuts the first page load from about 320 KB to 105 KB.
 
 The rate limit uses windows of one minute, so a client can briefly send up to twice the limit when a new window starts.
 

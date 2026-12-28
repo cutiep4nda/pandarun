@@ -39,8 +39,8 @@ type errorDetail struct {
 	Message string `json:"message"`
 }
 
-// NewHandler returns the root HTTP handler.
-func NewHandler(cfg config.Config, languages []Language, runner sandbox.Runner, q *queue.Queue, logger *slog.Logger) http.Handler {
+// NewHandler returns the root HTTP handler. Paths outside the API go to ui.
+func NewHandler(cfg config.Config, languages []Language, runner sandbox.Runner, q *queue.Queue, ui http.Handler, logger *slog.Logger) http.Handler {
 	s := &server{
 		cfg:       cfg,
 		languages: languages,
@@ -55,6 +55,7 @@ func NewHandler(cfg config.Config, languages []Language, runner sandbox.Runner, 
 	mux.HandleFunc("GET /api/v1/languages", s.handleLanguages)
 	mux.HandleFunc("GET /api/v1/openapi.json", handleOpenAPI)
 	mux.HandleFunc("POST /api/v1/runs", s.handleRun)
+	mux.Handle("GET /", ui)
 	return mux
 }
 

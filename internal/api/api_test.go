@@ -45,7 +45,7 @@ func (f *fixture) handler() http.Handler {
 		Language: config.Language{ID: "python", Name: "Python 3", Limits: config.LimitOverrides{MemoryMB: 64}},
 		Version:  "Python 3.12",
 	}}
-	return NewHandler(f.cfg, languages, f.runner, f.queue, slog.New(slog.NewTextHandler(&f.logs, nil)))
+	return NewHandler(f.cfg, languages, f.runner, f.queue, http.NotFoundHandler(), slog.New(slog.NewTextHandler(&f.logs, nil)))
 }
 
 func post(body string, headers ...string) *http.Request {

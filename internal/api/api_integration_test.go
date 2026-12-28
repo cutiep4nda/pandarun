@@ -41,7 +41,7 @@ func TestRunsWithIsolate(t *testing.T) {
 		languages = append(languages, Language{Language: l})
 	}
 	q := queue.New(cfg.Workers, cfg.QueueLength, cfg.QueueWait)
-	srv := httptest.NewServer(NewHandler(cfg, languages, runner, q, slog.New(slog.DiscardHandler)))
+	srv := httptest.NewServer(NewHandler(cfg, languages, runner, q, http.NotFoundHandler(), slog.New(slog.DiscardHandler)))
 	defer srv.Close()
 
 	send := func(ctx context.Context, language, source, stdin string) (int, sandbox.Result, error) {

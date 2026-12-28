@@ -18,6 +18,7 @@ import (
 	"github.com/cutiep4nda/pandarun/internal/doctor"
 	"github.com/cutiep4nda/pandarun/internal/queue"
 	"github.com/cutiep4nda/pandarun/internal/sandbox"
+	"github.com/cutiep4nda/pandarun/web"
 )
 
 const (
@@ -74,7 +75,7 @@ func run(args []string) error {
 	}
 
 	q := queue.New(cfg.Workers, cfg.QueueLength, cfg.QueueWait)
-	return serve(ctx, ln, api.NewHandler(cfg, enabled, runner, q, logger), q, drainTimeout, logger)
+	return serve(ctx, ln, api.NewHandler(cfg, enabled, runner, q, web.Handler(), logger), q, drainTimeout, logger)
 }
 
 // detectLanguages returns the languages whose toolchain works in the sandbox.
@@ -102,7 +103,7 @@ func serve(ctx context.Context, ln net.Listener, handler http.Handler, q *queue.
 		BaseContext:       func(net.Listener) context.Context { return requests },
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
-		WriteTimeout:      10 * time.Second,
+		WriteTimeout:      30 * time.Second,
 		IdleTimeout:       60 * time.Second,
 		ErrorLog:          slog.NewLogLogger(logger.Handler(), slog.LevelWarn),
 	}
