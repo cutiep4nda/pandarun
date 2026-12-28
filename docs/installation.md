@@ -69,3 +69,7 @@ It runs small test programs, prints a fix for each failed check, and exits with 
 ## Swap
 
 Swap can stay enabled. When a memory limit is set, isolate turns swap off for the sandbox itself.
+
+## One server per host
+
+Run only one Pandarun server on a host, even on different ports. Every server uses the same isolate box IDs, starting at 0, so a second one would delete the sandboxes of the first. For the same reason, do not use low box IDs for other isolate work on that host.
