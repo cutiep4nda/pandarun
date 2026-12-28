@@ -6,3 +6,37 @@ The server reads environment variables at startup. An unset or empty variable us
 |---|---|---|
 | `PANDARUN_ADDR` | `127.0.0.1:8080` | Listen address as `host:port`. The host is required, so listening on every interface must be explicit. |
 | `PANDARUN_LOG_LEVEL` | `info` | Minimum log level: `debug`, `info`, `warn`, or `error`. Logs go to stderr. |
+| `PANDARUN_LANGUAGES_FILE` | `configs/languages.json` | Language definitions. A relative path starts at the working directory. |
+| `PANDARUN_RUN_CPU_SECONDS` | `3` | CPU time for a run, over all its processes. |
+| `PANDARUN_RUN_WALL_SECONDS` | `8` | Elapsed time for a run. |
+| `PANDARUN_RUN_MEMORY_MB` | `128` | Memory for a run, including files it writes. |
+| `PANDARUN_COMPILE_CPU_SECONDS` | `15` | CPU time for a compilation. |
+| `PANDARUN_COMPILE_WALL_SECONDS` | `30` | Elapsed time for a compilation. |
+| `PANDARUN_COMPILE_MEMORY_MB` | `512` | Memory for a compilation. |
+| `PANDARUN_MAX_PROCESSES` | `32` | Processes and threads per run or compilation. |
+| `PANDARUN_MAX_OUTPUT_KB` | `64` | Output kept from stdout and stderr, each. The rest is discarded and the result is marked as truncated. |
+
+## Languages
+
+Each entry in the languages file has these fields. Unknown fields are rejected.
+
+| Field | Description |
+|---|---|
+| `id` | Lowercase letters, digits, `-` and `_`. |
+| `name` | Display name. |
+| `version_command` | Prints the toolchain version. It runs in the sandbox at startup. If it fails, a warning is logged and the language is disabled. |
+| `source_file` | File name for the submitted code. `program` and `stdin` are reserved. |
+| `compile` | Optional. Must create a single file named `program`, at most 32 MB. |
+| `run` | Runs the source file, or `./program` if there is a `compile` command. |
+| `limits` | Optional: `cpu_seconds`, `wall_seconds`, `memory_mb`, `processes`. These apply to the run and may only lower the global limits. |
+
+Commands are argument arrays, not shell strings, and start with an absolute path. They run in `/box` with `PATH`, `HOME`, and `LANG` set. Only `program` is copied from the compile sandbox to the run sandbox.
+
+Programs can read the host's `/usr`, `/bin`, `/lib`, and `/lib64`. Do not keep secrets there, including in `/usr/local/etc`.
+
+## Time and memory
+
+- CPU time counts all processes of the run. Wall time also includes sleeping and waiting.
+- Memory is the peak of the whole sandbox, including the language runtime and files the program writes. Compilation is excluded from all values.
+- Memory also includes file cache that the run was the first to load, so the same program can report different values. A run right after boot, or after a toolchain update, can report much more. On one laptop (AMD Ryzen 5 6600H), a minimal Node.js program reported about 11 MB normally and 46 MB when the `node` binary was not cached.
+- Enforcement is periodic, so a program using several cores can exceed the CPU limit slightly before it is stopped.
