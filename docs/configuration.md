@@ -15,6 +15,22 @@ The server reads environment variables at startup. An unset or empty variable us
 | `PANDARUN_COMPILE_MEMORY_MB` | `512` | Memory for a compilation. |
 | `PANDARUN_MAX_PROCESSES` | `32` | Processes and threads per run or compilation. |
 | `PANDARUN_MAX_OUTPUT_KB` | `64` | Output kept from stdout and stderr, each. The rest is discarded and the result is marked as truncated. |
+| `PANDARUN_MAX_SOURCE_KB` | `64` | Size of the submitted source. |
+| `PANDARUN_MAX_STDIN_KB` | `64` | Size of the submitted input. |
+| `PANDARUN_WORKERS` | `1` | Programs that may run at once, up to 64. Each one can use the full memory limit. |
+| `PANDARUN_QUEUE_LENGTH` | `10` | Requests that may wait for a worker. Further ones get `503`. |
+| `PANDARUN_QUEUE_WAIT_SECONDS` | `20` | Longest wait in the queue before a `503`. |
+| `PANDARUN_RATE_LIMIT` | `20` | Run requests per minute and client, including rejected ones. |
+| `PANDARUN_TRUSTED_PROXIES` | none | Comma-separated addresses or CIDR networks whose `X-Forwarded-For` header is trusted. |
+| `PANDARUN_TOKEN` | none | If set, runs need `Authorization: Bearer <token>`. Printable ASCII without spaces. |
+
+## Behind a reverse proxy
+
+- Set `PANDARUN_TRUSTED_PROXIES` to the proxy's address, for example `127.0.0.1`. Otherwise all visitors share one rate limit. List only proxies you control, because a trusted address can claim to be any client.
+- The proxy's read timeout must exceed the queue wait plus the compile and run wall times. The defaults add up to 58 seconds, just under nginx's default of 60. Raise the proxy's timeout if you raise any of them.
+- A client is one IPv4 address or one IPv6 /64 network.
+
+The rate limit uses windows of one minute, so a client can briefly send up to twice the limit when a new window starts.
 
 ## Languages
 

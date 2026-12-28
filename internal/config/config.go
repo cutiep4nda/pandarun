@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"net/netip"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -27,6 +29,17 @@ type Config struct {
 	LanguagesFile string
 	Run           Limits
 	Compile       Limits
+	// Workers is the number of programs that may run at once.
+	Workers        int
+	QueueLength    int
+	QueueWait      time.Duration
+	MaxSourceBytes int
+	MaxStdinBytes  int
+	// RateLimit is the number of run requests per minute and client.
+	RateLimit      int
+	TrustedProxies []netip.Prefix
+	// Token protects the run endpoint. Empty disables the check.
+	Token string
 }
 
 // Load reads the configuration through getenv, normally os.Getenv.
@@ -87,10 +100,46 @@ func Load(getenv func(string) string) (Config, error) {
 		Processes:   processes,
 		OutputBytes: outputBytes,
 	}
+	cfg.Workers = number("PANDARUN_WORKERS", 1, 64)
+	cfg.QueueLength = number("PANDARUN_QUEUE_LENGTH", 10, 10000)
+	cfg.QueueWait = seconds("PANDARUN_QUEUE_WAIT_SECONDS", 20)
+	cfg.MaxSourceBytes = number("PANDARUN_MAX_SOURCE_KB", 64, 1<<14) * 1024
+	cfg.MaxStdinBytes = number("PANDARUN_MAX_STDIN_KB", 64, 1<<14) * 1024
+	cfg.RateLimit = number("PANDARUN_RATE_LIMIT", 20, 1_000_000)
 	if err != nil {
 		return Config{}, err
 	}
+
+	if v := getenv("PANDARUN_TRUSTED_PROXIES"); v != "" {
+		if cfg.TrustedProxies, err = parseProxies(v); err != nil {
+			return Config{}, fmt.Errorf("PANDARUN_TRUSTED_PROXIES: %w", err)
+		}
+	}
+	cfg.Token = getenv("PANDARUN_TOKEN")
+	// The error must not repeat the token.
+	if strings.ContainsFunc(cfg.Token, func(r rune) bool { return r <= ' ' || r > '~' }) {
+		return Config{}, errors.New("PANDARUN_TOKEN: only printable ASCII without spaces is allowed")
+	}
 	return cfg, nil
+}
+
+// parseProxies parses a comma-separated list of addresses and CIDR networks.
+func parseProxies(list string) ([]netip.Prefix, error) {
+	var proxies []netip.Prefix
+	for item := range strings.SplitSeq(list, ",") {
+		item = strings.TrimSpace(item)
+		if addr, err := netip.ParseAddr(item); err == nil {
+			addr = addr.Unmap()
+			proxies = append(proxies, netip.PrefixFrom(addr, addr.BitLen()))
+			continue
+		}
+		prefix, err := netip.ParsePrefix(item)
+		if err != nil {
+			return nil, fmt.Errorf("%q is not an address or CIDR network", item)
+		}
+		proxies = append(proxies, prefix)
+	}
+	return proxies, nil
 }
 
 func validateAddr(addr string) error {
