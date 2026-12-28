@@ -14,5 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Sandboxed execution with isolate, with limits on time, memory, processes, and output.
 - Language definitions in `configs/languages.json` for Python, JavaScript, C, and C++.
 - `pandarun doctor`, which checks the host requirements.
+- `POST /api/v1/runs` and `GET /api/v1/languages`, described by an OpenAPI document at `/api/v1/openapi.json`.
+- Bounded run queue, rate limit per client, and optional bearer token.
 - Frontend build skeleton with Vite and TypeScript.
 - `make check` and a CI workflow that runs it.

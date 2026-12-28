@@ -24,7 +24,7 @@ test:
 
 # Needs a working isolate installation; see docs/installation.md.
 integration:
-	go test -race -count=1 -tags integration ./internal/sandbox
+	go test -race -count=1 -tags integration ./internal/sandbox ./internal/api
 
 web: web/node_modules/.package-lock.json
 	npm --prefix web run typecheck

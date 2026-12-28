@@ -16,10 +16,16 @@ import (
 	"github.com/cutiep4nda/pandarun/internal/api"
 	"github.com/cutiep4nda/pandarun/internal/config"
 	"github.com/cutiep4nda/pandarun/internal/doctor"
+	"github.com/cutiep4nda/pandarun/internal/queue"
 	"github.com/cutiep4nda/pandarun/internal/sandbox"
 )
 
-const shutdownTimeout = 10 * time.Second
+const (
+	// drainTimeout is how long running programs may continue after a stop signal.
+	drainTimeout = 10 * time.Second
+	// cleanupTimeout is how long canceled runs get to clean up their sandboxes.
+	cleanupTimeout = 20 * time.Second
+)
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
@@ -53,22 +59,27 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
-	runner := sandbox.NewIsolate(cfg.Run, cfg.Compile, 0, 1)
-	if err := runner.Start(ctx); err != nil {
-		logger.Error("sandbox unavailable, no code will run; try 'pandarun doctor'", "error", err)
-	} else {
-		detectLanguages(ctx, runner, languages, logger)
-	}
-
+	// Listen first: a second server started by mistake must fail here, before
+	// it removes the sandboxes of the first one.
 	ln, err := net.Listen("tcp", cfg.Addr)
 	if err != nil {
 		return err
 	}
-	return serve(ctx, ln, runner, logger)
+	runner := sandbox.NewIsolate(cfg.Run, cfg.Compile, 0, cfg.Workers)
+	var enabled []api.Language
+	if err := runner.Start(ctx); err != nil {
+		logger.Error("sandbox unavailable, no code will run; try 'pandarun doctor'", "error", err)
+	} else {
+		enabled = detectLanguages(ctx, runner, languages, logger)
+	}
+
+	q := queue.New(cfg.Workers, cfg.QueueLength, cfg.QueueWait)
+	return serve(ctx, ln, api.NewHandler(cfg, enabled, runner, q, logger), q, drainTimeout, logger)
 }
 
-// detectLanguages logs which languages have a toolchain that works in the sandbox.
-func detectLanguages(ctx context.Context, runner *sandbox.Isolate, languages []config.Language, logger *slog.Logger) {
+// detectLanguages returns the languages whose toolchain works in the sandbox.
+func detectLanguages(ctx context.Context, runner *sandbox.Isolate, languages []config.Language, logger *slog.Logger) []api.Language {
+	var enabled []api.Language
 	for _, lang := range languages {
 		version, err := runner.Version(ctx, lang)
 		if err != nil {
@@ -76,13 +87,19 @@ func detectLanguages(ctx context.Context, runner *sandbox.Isolate, languages []c
 			continue
 		}
 		logger.Info("language enabled", "language", lang.ID, "version", version)
+		enabled = append(enabled, api.Language{Language: lang, Version: version})
 	}
+	return enabled
 }
 
-// serve handles requests on ln until ctx is canceled, then drains them.
-func serve(ctx context.Context, ln net.Listener, runner sandbox.Runner, logger *slog.Logger) error {
+// serve handles requests on ln until ctx is canceled. It then rejects queued
+// runs, lets running ones continue for the drain time, and cancels the rest.
+func serve(ctx context.Context, ln net.Listener, handler http.Handler, q *queue.Queue, drain time.Duration, logger *slog.Logger) error {
+	requests, cancelRequests := context.WithCancel(context.Background())
+	defer cancelRequests()
 	srv := &http.Server{
-		Handler:           api.NewHandler(runner, logger),
+		Handler:           handler,
+		BaseContext:       func(net.Listener) context.Context { return requests },
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,
@@ -101,10 +118,21 @@ func serve(ctx context.Context, ln net.Listener, runner sandbox.Runner, logger *
 	}
 
 	logger.Info("shutting down")
-	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
-	defer cancel()
-	if err := srv.Shutdown(shutdownCtx); err != nil {
+	q.Close()
+	err := shutdown(srv, drain)
+	if errors.Is(err, context.DeadlineExceeded) {
+		logger.Warn("canceling runs that are still active")
+		cancelRequests()
+		err = shutdown(srv, cleanupTimeout)
+	}
+	if err != nil {
 		return fmt.Errorf("shutdown: %w", err)
 	}
 	return nil
+}
+
+func shutdown(srv *http.Server, timeout time.Duration) error {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	return srv.Shutdown(ctx)
 }

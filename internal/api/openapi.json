@@ -1,0 +1,164 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Pandarun API",
+    "version": "1",
+    "description": "Runs short single-file programs in a sandbox.",
+    "license": { "name": "MIT", "identifier": "MIT" }
+  },
+  "paths": {
+    "/api/v1/runs": {
+      "post": {
+        "summary": "Run a program and wait for its result",
+        "description": "A program that fails is still answered with 200; see `status`. The token is only required if the server has one configured.",
+        "operationId": "createRun",
+        "security": [{}, { "token": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RunRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "The run ended, successfully or not.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RunResult" } } }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/Retry" },
+          "503": { "$ref": "#/components/responses/Retry" }
+        }
+      }
+    },
+    "/api/v1/languages": {
+      "get": {
+        "summary": "List the available languages",
+        "operationId": "listLanguages",
+        "responses": {
+          "200": {
+            "description": "Languages whose toolchain works on this server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["languages"],
+                  "properties": {
+                    "languages": { "type": "array", "items": { "$ref": "#/components/schemas/Language" } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/openapi.json": {
+      "get": {
+        "summary": "This document",
+        "operationId": "getOpenAPI",
+        "responses": { "200": { "description": "The OpenAPI document.", "content": { "application/json": {} } } }
+      }
+    },
+    "/healthz": {
+      "get": {
+        "summary": "Check that the process is alive",
+        "operationId": "getHealth",
+        "responses": { "200": { "description": "The process is alive." } }
+      }
+    },
+    "/readyz": {
+      "get": {
+        "summary": "Check that the sandbox is usable",
+        "operationId": "getReadiness",
+        "responses": {
+          "200": { "description": "The sandbox is usable." },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": { "token": { "type": "http", "scheme": "bearer" } },
+    "responses": {
+      "Error": {
+        "description": "The request was rejected.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "Retry": {
+        "description": "The request was rejected for now. `Retry-After` is sent with `rate_limited` and `queue_full`.",
+        "headers": { "Retry-After": { "description": "Seconds to wait.", "schema": { "type": "integer" } } },
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      }
+    },
+    "schemas": {
+      "RunRequest": {
+        "type": "object",
+        "required": ["language", "source"],
+        "additionalProperties": false,
+        "properties": {
+          "language": { "type": "string", "description": "An `id` from the language list." },
+          "source": { "type": "string", "minLength": 1, "description": "At most 64 KB by default." },
+          "stdin": { "type": "string", "default": "", "description": "At most 64 KB by default." }
+        }
+      },
+      "RunResult": {
+        "type": "object",
+        "required": ["status", "stdout", "stderr", "compile_output", "exit_code", "signal", "cpu_ms", "wall_ms", "memory_kb", "truncated"],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["ok", "compile_error", "runtime_error", "time_limit", "memory_limit", "internal_error"]
+          },
+          "stdout": { "type": "string", "description": "Bytes that are not valid UTF-8 are replaced with U+FFFD." },
+          "stderr": { "type": "string" },
+          "compile_output": { "type": "string" },
+          "exit_code": { "type": ["integer", "null"] },
+          "signal": { "type": ["integer", "null"], "description": "The signal that ended the program." },
+          "cpu_ms": { "type": ["integer", "null"], "description": "CPU time of all processes. Null if the program never ran." },
+          "wall_ms": { "type": ["integer", "null"], "description": "Elapsed time, including sleeping and waiting." },
+          "memory_kb": {
+            "type": ["integer", "null"],
+            "description": "Peak memory of the whole sandbox, including the language runtime and file cache. Null if it could not be measured."
+          },
+          "truncated": { "type": "boolean", "description": "Some output exceeded its limit and was discarded." }
+        }
+      },
+      "Language": {
+        "type": "object",
+        "required": ["id", "name", "version", "limits"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "version": { "type": "string" },
+          "limits": {
+            "type": "object",
+            "required": ["cpu_ms", "wall_ms", "memory_kb", "processes"],
+            "properties": {
+              "cpu_ms": { "type": "integer" },
+              "wall_ms": { "type": "integer" },
+              "memory_kb": { "type": "integer" },
+              "processes": { "type": "integer" }
+            }
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": ["code", "message"],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": ["invalid_request", "unknown_language", "unauthorized", "too_large", "rate_limited", "queue_full", "sandbox_unavailable", "shutting_down"]
+              },
+              "message": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

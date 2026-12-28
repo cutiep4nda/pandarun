@@ -10,13 +10,14 @@ import (
 // Status is the outcome of a run.
 type Status string
 
-// Outcomes. Sandbox failures are returned as errors instead.
+// Outcomes. Runners return an error instead of StatusInternalError.
 const (
-	StatusOK           Status = "ok"
-	StatusCompileError Status = "compile_error"
-	StatusRuntimeError Status = "runtime_error"
-	StatusTimeLimit    Status = "time_limit"
-	StatusMemoryLimit  Status = "memory_limit"
+	StatusOK            Status = "ok"
+	StatusCompileError  Status = "compile_error"
+	StatusRuntimeError  Status = "runtime_error"
+	StatusTimeLimit     Status = "time_limit"
+	StatusMemoryLimit   Status = "memory_limit"
+	StatusInternalError Status = "internal_error"
 )
 
 // Request is one program to run.
@@ -28,17 +29,17 @@ type Request struct {
 
 // Result describes a finished run. Nil fields do not apply or could not be measured.
 type Result struct {
-	Status        Status
-	Stdout        string
-	Stderr        string
-	CompileOutput string
-	ExitCode      *int
-	Signal        *int
-	CPUMS         *int64
-	WallMS        *int64
-	MemoryKB      *int64
+	Status        Status `json:"status"`
+	Stdout        string `json:"stdout"`
+	Stderr        string `json:"stderr"`
+	CompileOutput string `json:"compile_output"`
+	ExitCode      *int   `json:"exit_code"`
+	Signal        *int   `json:"signal"`
+	CPUMS         *int64 `json:"cpu_ms"`
+	WallMS        *int64 `json:"wall_ms"`
+	MemoryKB      *int64 `json:"memory_kb"`
 	// Truncated reports that some output exceeded its limit.
-	Truncated bool
+	Truncated bool `json:"truncated"`
 }
 
 // Runner runs untrusted programs.
