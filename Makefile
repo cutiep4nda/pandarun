@@ -1,4 +1,4 @@
-.PHONY: build check fmt fmt-check vet lint test web clean
+.PHONY: build integration check fmt fmt-check vet lint test web clean
 
 build:
 	go build -trimpath -o bin/pandarun ./cmd/pandarun
@@ -14,13 +14,17 @@ fmt-check:
 	if [ -n "$$out" ]; then echo "Run 'make fmt' to format:"; echo "$$out"; exit 1; fi
 
 vet:
-	go vet ./...
+	go vet -tags integration ./...
 
 lint:
-	golangci-lint run
+	golangci-lint run --build-tags integration
 
 test:
 	go test -race ./...
+
+# Needs a working isolate installation; see docs/installation.md.
+integration:
+	go test -race -count=1 -tags integration ./internal/sandbox
 
 web: web/node_modules/.package-lock.json
 	npm --prefix web run typecheck
