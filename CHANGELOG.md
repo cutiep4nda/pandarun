@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - HTTP server configured by environment variables, with timeouts and graceful shutdown.
-- `GET /healthz`, and `GET /readyz`, which reports `503` until sandbox support is added.
+- `GET /healthz`, and `GET /readyz`, which reports whether the sandbox is usable.
+- Sandboxed execution with isolate, with limits on time, memory, processes, and output.
+- Language definitions in `configs/languages.json` for Python, JavaScript, C, and C++.
+- `pandarun doctor`, which checks the host requirements.
 - Frontend build skeleton with Vite and TypeScript.
 - `make check` and a CI workflow that runs it.

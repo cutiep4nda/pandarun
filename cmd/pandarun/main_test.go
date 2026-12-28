@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"testing"
 	"time"
+
+	"github.com/cutiep4nda/pandarun/internal/sandbox"
 )
 
 func TestServeStopsOnCancel(t *testing.T) {
@@ -17,7 +19,7 @@ func TestServeStopsOnCancel(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	done := make(chan error, 1)
-	go func() { done <- serve(ctx, ln, slog.New(slog.DiscardHandler)) }()
+	go func() { done <- serve(ctx, ln, sandbox.Fake{}, slog.New(slog.DiscardHandler)) }()
 
 	client := &http.Client{Timeout: 5 * time.Second}
 	resp, err := client.Get("http://" + ln.Addr().String() + "/healthz")
