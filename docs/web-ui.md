@@ -5,6 +5,7 @@
 - `Ctrl+Enter` or `Cmd+Enter` runs the program. While it runs, the Run button stops it.
 - In the editor, `Tab` indents. Press `Esc`, then `Tab` to move on with the keyboard.
 - Code (per language), input, language, and theme are kept in the browser's local storage. They are sent to the server only for a run.
+- Download saves the code under the language's `source_file` name, such as `main.py`. The browser makes the file itself.
 - If the server has a token, the UI asks for it on the first run and forgets it when the tab is closed.
 - The page loads nothing from other sites, and its Content-Security-Policy forbids it.
 

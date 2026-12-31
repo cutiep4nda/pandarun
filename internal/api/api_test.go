@@ -42,7 +42,7 @@ func newFixture(t *testing.T) *fixture {
 
 func (f *fixture) handler() http.Handler {
 	languages := []Language{{
-		Language: config.Language{ID: "python", Name: "Python 3", Limits: config.LimitOverrides{MemoryMB: 64}},
+		Language: config.Language{ID: "python", Name: "Python 3", SourceFile: "main.py", Limits: config.LimitOverrides{MemoryMB: 64}},
 		Version:  "Python 3.12",
 	}}
 	return NewHandler(f.cfg, languages, f.runner, f.queue, http.NotFoundHandler(), slog.New(slog.NewTextHandler(&f.logs, nil)))
@@ -112,7 +112,7 @@ func TestHealthEndpoints(t *testing.T) {
 
 func TestLanguagesEndpoint(t *testing.T) {
 	rec := do(newFixture(t).handler(), httptest.NewRequest("GET", "/api/v1/languages", nil))
-	want := `{"languages":[{"id":"python","name":"Python 3","version":"Python 3.12","limits":{"cpu_ms":3000,"wall_ms":8000,"memory_kb":65536,"processes":32}}]}`
+	want := `{"languages":[{"id":"python","name":"Python 3","version":"Python 3.12","source_file":"main.py","limits":{"cpu_ms":3000,"wall_ms":8000,"memory_kb":65536,"processes":32}}]}`
 	if got := strings.TrimSpace(rec.Body.String()); rec.Code != http.StatusOK || got != want {
 		t.Errorf("got %d %s, want %s", rec.Code, got, want)
 	}

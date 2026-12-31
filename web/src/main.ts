@@ -13,6 +13,7 @@ function element<T extends HTMLElement>(id: string): T {
 
 const languageSelect = element<HTMLSelectElement>("language");
 const runButton = element<HTMLButtonElement>("run");
+const downloadButton = element<HTMLButtonElement>("download");
 const themeButton = element<HTMLButtonElement>("theme");
 const themeName = element("theme-name");
 const stdin = element<HTMLTextAreaElement>("stdin");
@@ -221,6 +222,18 @@ tokenDialog.addEventListener("submit", (event) => {
 });
 element("token-cancel").addEventListener("click", () => tokenDialog.close());
 
+// Download. The file is made in the browser; nothing is sent to the server.
+
+downloadButton.addEventListener("click", () => {
+  const link = document.createElement("a");
+  // A text type could make a browser add .txt to the name.
+  link.href = URL.createObjectURL(new Blob([editor.text], { type: "application/octet-stream" }));
+  link.download = languageSelect.selectedOptions[0]?.dataset.sourceFile ?? "";
+  link.click();
+  // Some browsers read the data after click() returns.
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+});
+
 // Languages.
 
 let shownLanguage = "";
@@ -245,7 +258,7 @@ async function loadLanguages(): Promise<void> {
   const retry = textElement("button", "Try again");
   retry.addEventListener("click", () => void loadLanguages());
 
-  let languages: { id: string; name: string; version: string }[];
+  let languages: { id: string; name: string; version: string; source_file: string }[];
   try {
     const response = await fetch("/api/v1/languages");
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -259,9 +272,10 @@ async function loadLanguages(): Promise<void> {
     return;
   }
   languageSelect.replaceChildren(
-    ...languages.map(({ id, name, version }) => {
+    ...languages.map(({ id, name, version, source_file }) => {
       const option = new Option(name, id);
       option.title = version;
+      option.dataset.sourceFile = source_file;
       return option;
     }),
   );
@@ -269,6 +283,7 @@ async function loadLanguages(): Promise<void> {
   if (languages.some(({ id }) => id === last)) languageSelect.value = last ?? "";
   languageSelect.disabled = false;
   runButton.disabled = false;
+  downloadButton.disabled = false;
   showLanguage();
   show({ tone: "plain", title: "", details: ["Press Run to see what your program prints, how long it takes, and how much memory it uses."] });
 }

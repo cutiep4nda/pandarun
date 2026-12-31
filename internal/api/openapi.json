@@ -125,11 +125,12 @@
       },
       "Language": {
         "type": "object",
-        "required": ["id", "name", "version", "limits"],
+        "required": ["id", "name", "version", "source_file", "limits"],
         "properties": {
           "id": { "type": "string" },
           "name": { "type": "string" },
           "version": { "type": "string" },
+          "source_file": { "type": "string", "description": "File name for the source code, such as main.py." },
           "limits": {
             "type": "object",
             "required": ["cpu_ms", "wall_ms", "memory_kb", "processes"],

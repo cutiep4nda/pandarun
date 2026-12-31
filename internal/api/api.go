@@ -87,15 +87,16 @@ func (s *server) handleLanguages(w http.ResponseWriter, _ *http.Request) {
 		Processes int   `json:"processes"`
 	}
 	type language struct {
-		ID      string `json:"id"`
-		Name    string `json:"name"`
-		Version string `json:"version"`
-		Limits  limits `json:"limits"`
+		ID         string `json:"id"`
+		Name       string `json:"name"`
+		Version    string `json:"version"`
+		SourceFile string `json:"source_file"`
+		Limits     limits `json:"limits"`
 	}
 	list := make([]language, 0, len(s.languages))
 	for _, l := range s.languages {
 		run := l.RunLimits(s.cfg.Run)
-		list = append(list, language{l.ID, l.Name, l.Version, limits{
+		list = append(list, language{l.ID, l.Name, l.Version, l.SourceFile, limits{
 			CPUMS:     run.CPU.Milliseconds(),
 			WallMS:    run.Wall.Milliseconds(),
 			MemoryKB:  run.MemoryKB,

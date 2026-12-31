@@ -5,7 +5,7 @@ The full reference is the OpenAPI document served at `/api/v1/openapi.json`.
 | Endpoint | Purpose |
 |---|---|
 | `POST /api/v1/runs` | Run a program and wait for the result. |
-| `GET /api/v1/languages` | List the languages that work on this server, with versions and run limits. |
+| `GET /api/v1/languages` | List the languages that work on this server, with versions, source file names, and run limits. |
 | `GET /healthz` | The process is alive. |
 | `GET /readyz` | The sandbox is usable. |
 
